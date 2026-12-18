@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#071d3a">
+  <meta name="description" content="5번의 슛으로 최고 점수를 노려보세요. 모바일과 PC에서 바로 즐기는 축구 승부차기 게임, PERFECT SHOOT">
+  <title>PERFECT SHOOT — 축구 승부차기</title>
+  <style>
+    :root {
+      --navy:#071d3a;
+      --navy2:#0b2a50;
+      --green:#5eca72;
+      --lime:#baff5a;
+      --white:#f7fbff;
+      --gold:#ffd45a;
+    }
+    * { box-sizing:border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; }
+    body {
+      font-family:Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+      color:var(--white);
+      background:
+        radial-gradient(circle at 50% 20%, #123e69 0, #091f3d 42%, #051329 100%);
+      -webkit-tap-highlight-color:transparent;
+      touch-action:none;
+      user-select:none;
+    }
+    button { font:inherit; cursor:pointer; border:0; color:inherit; }
+    button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    .app {
+      position:relative;
+      width:min(100vw, 520px);
+      height:100dvh;
+      min-height:560px;
+      margin:0 auto;
+      overflow:hidden;
+      background:#153e70;
+    }
+    #gameCanvas {
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      display:block;
+    }
+    .screen {
+      position:absolute;
+      z-index:10;
+      inset:0;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      transition:opacity .22s, transform .22s, visibility .22s;
+    }
+    .screen.hidden { opacity:0; visibility:hidden; pointer-events:none; transform:scale(.985); }
+    .topbar {
+      width:100%;
+      height:70px;
+      padding:17px 18px 10px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      position:relative;
+      z-index:2;
+    }
+    .icon-button {
+      width:42px;
+      height:42px;
+      display:grid;
+      place-items:center;
+      border:1px solid rgba(255,255,255,.16);
+      border-radius:14px;
+      background:rgba(4,25,52,.64);
+      backdrop-filter:blur(8px);
+      font-size:18px;
+      box-shadow:0 8px 22px rgba(0,0,0,.12);
+    }
+    .icon-button:active { transform:scale(.94); }
+    .logo {
+      position:absolute;
+      left:50%;
+      top:19px;
+      transform:translateX(-50%);
+      text-align:center;
+      line-height:.82;
+      letter-spacing:-2px;
+      font-size:24px;
+      font-style:italic;
+      font-weight:1000;
+      text-shadow:0 4px 0 #0a315c, 0 8px 18px rgba(0,0,0,.25);
+      white-space:nowrap;
+    }
+    .logo span { color:var(--lime); }
+    #menuScreen {
+      background:
+        linear-gradient(180deg, rgba(5,31,62,.15), rgba(5,31,62,.04)),
+        radial-gradient(circle at 50% 48%, rgba(123,230,139,.22), transparent 33%);
+    }
+    .menu-stage {
+      position:absolute;
+      inset:70px 0 0;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      padding-bottom:92px;
+    }
+    .hero-ball {
+      width:min(27vw, 142px);
+      aspect-ratio:1;
+      margin-bottom:-12px;
+      filter:drop-shadow(0 18px 12px rgba(0,0,0,.24));
+      transform:rotate(-12deg);
+      z-index:3;
+    }
+    .hero-ball svg { width:100%; height:100%; display:block; }
+    .goal-mini {
+      width:min(82%, 430px);
+      height:170px;
+      position:relative;
+      margin-bottom:18px;
+    }
+    .goal-mini svg { width:100%; height:100%; filter:drop-shadow(0 12px 13px rgba(0,0,0,.18)); }
+    .play-button {
+      position:absolute;
+      z-index:5;
+      bottom:112px;
+      width:min(72%, 330px);
+      height:72px;
+      border-radius:20px;
+      background:linear-gradient(180deg,#ccff63,#9fe238);
+      color:#0a2b21;
+      font-size:27px;
+      font-weight:1000;
+      letter-spacing:1px;
+      box-shadow:0 10px 0 #60a92e, 0 18px 32px rgba(24,89,39,.38);
+      text-shadow:0 1px rgba(255,255,255,.5);
+      transition:.12s;
+    }
+    .play-button:active { transform:translateY(7px); box-shadow:0 3px 0 #60a92e, 0 10px 20px rgba(24,89,39,.32); }
+    .bottom-menu {
+      position:absolute;
+      left:18px;
+      right:18px;
+      bottom:max(18px, env(safe-area-inset-bottom));
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-end;
+    }
+    .best-card {
+      min-width:126px;
+      padding:9px 12px 8px;
+      border:1px solid rgba(255,255,255,.13);
+      border-radius:14px;
+      background:rgba(5,28,57,.72);
+      backdrop-filter:blur(8px);
+    }
+    .best-card small { display:block; color:#aebfd1; font-size:10px; font-weight:800; letter-spacing:.8px; }
+    .best-card strong { display:block; margin-top:2px; font-size:24px; }
+    .how-button {
+      height:42px;
+      padding:0 14px;
+      border:1px solid rgba(255,255,255,.16);
+      border-radius:14px;
+      background:rgba(5,28,57,.72);
+      backdrop-filter:blur(8px);
+      font-size:12px;
+      font-weight:900;
+    }
+    #gameScreen { pointer-events:auto; }
+    .game-hud {
+      position:absolute;
+      z-index:12;
+      top:18px;
+      left:16px;
+      right:16px;
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      pointer-events:none;
+    }
+    .hud-box {
+      min-width:94px;
+      height:58px;
+      padding:7px 12px;
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:16px;
+      background:rgba(5,28,57,.76);
+      backdrop-filter:blur(8px);
+      text-align:center;
+    }
+    .hud-box small { display:block; color:#b9c8da; font-size:9px; font-weight:900; letter-spacing:.8px; }
+    .hud-box strong { display:block; margin-top:1px; font-size:27px; line-height:1; }
+    .shot-dots { display:flex; gap:5px; margin-top:3px; }
+    .shot-dot { width:8px; height:8px; border-radius:50%; background:#fff; opacity:.28; }
+    .shot-dot.used { background:var(--lime); opacity:1; }
+    .game-tip {
+      position:absolute;
+      z-index:13;
+      left:50%;
+      bottom:34px;
+      transform:translateX(-50%);
+      width:max-content;
+      max-width:88%;
+      padding:10px 16px;
+      border-radius:999px;
+      background:rgba(5,28,57,.78);
+      color:#dce9f5;
+      font-size:12px;
+      font-weight:800;
+      text-align:center;
+      pointer-events:none;
+      transition:.18s;
+    }
+    .game-tip.hidden { opacity:0; }
+    .feedback {
+      position:absolute;
+      z-index:14;
+      left:50%;
+      top:31%;
+      transform:translate(-50%, -50%) scale(.7);
+      font-size:clamp(48px, 16vw, 82px);
+      font-style:italic;
+      font-weight:1000;
+      letter-spacing:-4px;
+      opacity:0;
+      pointer-events:none;
+      text-shadow:0 7px 0 rgba(5,35,66,.38), 0 14px 28px rgba(0,0,0,.25);
+    }
+    .feedback.show { animation:feedback .95s ease-out forwards; }
+    .feedback.goal { color:var(--lime); }
+    .feedback.miss { color:#fff; }
+    @keyframes feedback {
+      0% { opacity:0; transform:translate(-50%, -50%) scale(.55) rotate(-5deg); }
+      18% { opacity:1; transform:translate(-50%, -50%) scale(1.08) rotate(-2deg); }
+      70% { opacity:1; transform:translate(-50%, -62%) scale(1) rotate(-2deg); }
+      100% { opacity:0; transform:translate(-50%, -78%) scale(.92) rotate(-2deg); }
+    }
+    #resultScreen, #howScreen {
+      justify-content:center;
+      background:rgba(5,24,49,.94);
+      backdrop-filter:blur(12px);
+    }
+    .result-card, .how-card {
+      width:calc(100% - 36px);
+      max-width:420px;
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:26px;
+      background:linear-gradient(145deg,rgba(16,55,91,.98),rgba(7,36,70,.98));
+      box-shadow:0 24px 60px rgba(0,0,0,.28);
+      text-align:center;
+    }
+    .result-card { padding:28px 24px 22px; }
+    .result-kicker { color:var(--lime); font-size:11px; font-weight:1000; letter-spacing:2px; }
+    .result-score { margin:8px 0 2px; font-size:76px; line-height:1; font-style:italic; font-weight:1000; letter-spacing:-5px; }
+    .result-score span { color:#91a9bf; font-size:25px; letter-spacing:0; }
+    .result-title { margin:6px 0 18px; font-size:20px; font-weight:900; }
+    .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:18px; }
+    .stat { min-height:72px; padding:10px 4px 8px; border-radius:14px; background:rgba(255,255,255,.07); }
+    .stat small { display:block; color:#9fb3c7; font-size:9px; font-weight:900; }
+    .stat strong { display:block; margin-top:5px; font-size:21px; }
+    .primary-action {
+      width:100%;
+      height:58px;
+      border-radius:16px;
+      background:linear-gradient(180deg,#cbff62,#9de637);
+      color:#092820;
+      font-size:17px;
+      font-weight:1000;
+      box-shadow:0 7px 0 #61a82f;
+    }
+    .primary-action:active { transform:translateY(5px); box-shadow:0 2px 0 #61a82f; }
+    .secondary-row { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:12px; }
+    .secondary-action {
+      height:48px;
+      border:1px solid rgba(255,255,255,.13);
+      border-radius:14px;
+      background:rgba(255,255,255,.07);
+      font-size:13px;
+      font-weight:900;
+    }
+    .how-card { padding:24px 22px 22px; text-align:left; }
+    .how-card h2 { margin:0 0 18px; text-align:center; font-size:24px; }
+    .how-step { display:flex; align-items:center; gap:13px; margin-bottom:13px; }
+    .how-number {
+      flex:0 0 44px; height:44px; display:grid; place-items:center;
+      border-radius:14px; background:var(--lime); color:#173b29; font-size:20px; font-weight:1000;
+    }
+    .how-step strong { display:block; font-size:14px; }
+    .how-step span { display:block; margin-top:2px; color:#adbed0; font-size:12px; }
+    .how-card .primary-action { margin-top:6px; }
+    .toast {
+      position:absolute;
+      z-index:30;
+      left:50%;
+      bottom:28px;
+      transform:translate(-50%,20px);
+      padding:11px 16px;
+      border-radius:12px;
+      background:#fff;
+      color:#092a4c;
+      font-size:12px;
+      font-weight:900;
+      opacity:0;
+      transition:.2s;
+      pointer-events:none;
+    }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    @media (max-height:650px) {
+      .topbar { height:58px; }
+      .logo { top:14px; }
+      .menu-stage { inset:58px 0 0; padding-bottom:70px; }
+      .hero-ball { width:95px; }
+      .goal-mini { height:145px; margin-bottom:8px; }
+      .play-button { bottom:78px; height:62px; }
+      .bottom-menu { bottom:10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <canvas id="gameCanvas" aria-label="PERFECT SHOOT 축구 승부차기 경기장"></canvas>
+
+    <section class="screen" id="menuScreen">
+      <header class="topbar">
+        <button class="icon-button" id="soundButton" type="button" aria-label="사운드 끄기">🔊</button>
+        <div class="logo">PERFECT <span>SHOOT</span></div>
+      </header>
+      <div class="menu-stage">
+        <div class="hero-ball" aria-hidden="true">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fff"/><path d="M50 30l20 14-7 24H37l-7-24z" fill="#152235"/><path d="M50 30V12M70 44l18-6M63 68l12 16M37 68L25 84M30 44l-18-6" fill="none" stroke="#152235" stroke-width="7" stroke-linejoin="round"/><circle cx="50" cy="50" r="46" fill="none" stroke="#dce6ed" stroke-width="3"/></svg>
+        </div>
+        <div class="goal-mini" aria-hidden="true">
+          <svg viewBox="0 0 400 180">
+            <defs><pattern id="net" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#b9d7de" stroke-width="1" opacity=".7"/></pattern></defs>
+            <path d="M50 155V38Q200 10 350 38V155Z" fill="url(#net)" opacity=".78"/>
+            <path d="M50 155V38Q200 10 350 38V155" fill="none" stroke="#fff" stroke-width="7"/>
+            <path d="M50 155H350M200 22V155M50 38L200 155L350 38" fill="none" stroke="#dfe8eb" stroke-width="2" opacity=".8"/>
+          </svg>
+        </div>
+      </div>
+      <button class="play-button" id="playButton" type="button">PLAY</button>
+      <div class="bottom-menu">
+        <div class="best-card"><small>BEST SCORE</small><strong id="menuBest">0</strong></div>
+        <button class="how-button" id="howButton" type="button">?  HOW TO PLAY</button>
+      </div>
+    </section>
+
+    <section class="screen hidden" id="gameScreen" aria-label="게임 화면">
+      <div class="game-hud">
+        <div class="hud-box"><small>SCORE</small><strong id="scoreValue">0</strong></div>
+        <div class="hud-box" style="text-align:right">
+          <small>SHOTS</small>
+          <div class="shot-dots" id="shotDots" aria-label="남은 슛 횟수">
+            <i class="shot-dot"></i><i class="shot-dot"></i><i class="shot-dot"></i><i class="shot-dot"></i><i class="shot-dot"></i>
+          </div>
+        </div>
+      </div>
+      <div class="feedback" id="feedback">GOAL</div>
+      <div class="game-tip" id="gameTip">공을 드래그해서 방향과 세기를 조절하세요</div>
+    </section>
+
+    <section class="screen hidden" id="resultScreen">
+      <div class="result-card">
+        <div class="result-kicker">FULL TIME</div>
+        <div class="result-score"><b id="finalScore">0</b><span>/5</span></div>
+        <div class="result-title" id="resultTitle">오늘은 연습이 필요해!</div>
+        <div class="stats-row">
+          <div class="stat"><small>BEST</small><strong id="resultBest">0</strong></div>
+          <div class="stat"><small>SUCCESSES</small><strong id="resultSuccess">0</strong></div>
+          <div class="stat"><small>VS LAST</small><strong id="resultDiff">—</strong></div>
+        </div>
+        <button class="primary-action" id="restartButton" type="button">다시 도전하기</button>
+        <div class="secondary-row">
+          <button class="secondary-action" id="shareButton" type="button">↗  SHARE</button>
+          <button class="secondary-action" id="homeButton" type="button">⌂  MAIN</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen hidden" id="howScreen">
+      <div class="how-card">
+        <h2>HOW TO PLAY</h2>
+        <div class="how-step"><div class="how-number">1</div><div><strong>공을 잡아 드래그</strong><span>원하는 방향과 세기를 조절하세요</span></div></div>
+        <div class="how-step"><div class="how-number">2</div><div><strong>손을 놓으면 슛</strong><span>골키퍼의 반대 방향을 노리세요</span></div></div>
+        <div class="how-step"><div class="how-number">3</div><div><strong>5번의 기회</strong><span>연속 골로 점수를 올리세요</span></div></div>
+        <button class="primary-action" id="howCloseButton" type="button">시작하기</button>
+      </div>
+    </section>
+    <div class="toast" id="toast">링크가 복사되었습니다</div>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.querySelector("#gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const app = document.querySelector("#app");
+      const menuScreen = document.querySelector("#menuScreen");
+      const gameScreen = document.querySelector("#gameScreen");
+      const resultScreen = document.querySelector("#resultScreen");
+      const howScreen = document.querySelector("#howScreen");
+      const feedback = document.querySelector("#feedback");
+      const gameTip = document.querySelector("#gameTip");
+      const scoreValue = document.querySelector("#scoreValue");
+      const shotDots = [...document.querySelectorAll(".shot-dot")];
+      let W = 520, H = 800, dpr = 1;
+      let state = "menu";
+      let score = 0, shots = 0, combo = 0, maxCombo = 0, dragging = false, flying = false;
+      let ball, goal, keeper, dragPoint, aimEnd;
+      let lastTime = 0, resultTimer = 0, kickFlash = 0;
+      let soundEnabled = localStorage.getItem("perfect-shoot-sound") !== "off";
+      let audioCtx = null;
+      let keeperTarget = 0, keeperVelocity = 0;
+      let particles = [];
+      let lastShotWasGoal = false;
+
+      function loadRecords() {
+        try {
+          return JSON.parse(localStorage.getItem("perfect-shoot-records")) || {best:0,last:null,today:{date:"",score:0},streak:0};
+        } catch (_) { return {best:0,last:null,today:{date:"",score:0},streak:0}; }
+      }
+      let records = loadRecords();
+
+      function resize() {
+        const rect = app.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = rect.width; H = rect.height;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        const gw = Math.min(W * .82, 410);
+        goal = {x:(W-gw)/2,y:H*.21,w:gw,h:gw*.38};
+        ball = {x:W/2,y:H*.73,r:Math.max(20,Math.min(27,W*.065)),vx:0,vy:0,spin:0};
+        keeper = {x:W/2,y:goal.y+goal.h*.54,w:Math.max(68,W*.17),h:Math.max(88,W*.21),vx:0};
+        aimEnd = null;
+      }
+
+      function resetShot() {
+        flying = false; dragging = false;
+        ball.x = W/2; ball.y = H*.73; ball.vx=0; ball.vy=0;
+        dragPoint=null; aimEnd=null; kickFlash=0;
+        keeperTarget = W/2;
+        keeper.x = W/2;
+      }
+
+      function startGame() {
+        score=0; shots=0; combo=0; maxCombo=0; particles=[];
+        scoreValue.textContent="0";
+        shotDots.forEach(d=>d.classList.remove("used"));
+        menuScreen.classList.add("hidden"); resultScreen.classList.add("hidden"); howScreen.classList.add("hidden");
+        gameScreen.classList.remove("hidden");
+        state="playing"; resetShot();
+        gameTip.classList.remove("hidden");
+        setTimeout(()=>gameTip.classList.add("hidden"),2200);
+      }
+
+      function endGame() {
+        state="result";
+        gameScreen.classList.add("hidden");
+        resultScreen.classList.remove("hidden");
+        const previous = records.last;
+        const today = new Date().toISOString().slice(0,10);
+        if (today === records.today.date) records.today.score = Math.max(records.today.score, score);
+        else records.today = {date:today,score};
+        if (score > records.best) records.best = score;
+        records.last = score;
+        records.streak = score > 0 ? records.streak + 1 : 0;
+        localStorage.setItem("perfect-shoot-records",JSON.stringify(records));
+        document.querySelector("#menuBest").textContent=records.best;
+        document.querySelector("#finalScore").textContent=score;
+        document.querySelector("#resultBest").textContent=records.best;
+        document.querySelector("#resultSuccess").textContent=score;
+        document.querySelector("#resultDiff").textContent=previous == null ? "NEW" : (score===previous ? "±0" : (score>previous?"+":"")+ (score-previous));
+        const title = score===0?"오늘은 연습이 필요해!":score<=2?"나쁘지 않은데?":score<=4?"축구 천재?":"PERFECT SHOOTER!";
+        document.querySelector("#resultTitle").textContent=title;
+      }
+
+      function beep(type) {
+        if (!soundEnabled) return;
+        try {
+          audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
+          const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          const now=audioCtx.currentTime;
+          if(type==="kick"){osc.frequency.setValueAtTime(130,now);osc.frequency.exponentialRampToValueAtTime(70,now+.08);gain.gain.setValueAtTime(.12,now);gain.gain.exponentialRampToValueAtTime(.01,now+.09);}
+          else if(type==="goal"){[523,659,784].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=f;g.gain.setValueAtTime(.07,now+i*.07);g.gain.exponentialRampToValueAtTime(.01,now+.3+i*.07);o.start(now+i*.07);o.stop(now+.35+i*.07);});return;}
+          else {osc.frequency.setValueAtTime(180,now);osc.frequency.exponentialRampToValueAtTime(90,now+.16);gain.gain.setValueAtTime(.09,now);gain.gain.exponentialRampToValueAtTime(.01,now+.17);}
+          osc.start(now); osc.stop(now+.18);
+        } catch(_) {}
+      }
+
+      function pointerPosition(e) {
+        const r=canvas.getBoundingClientRect();
+        return {x:e.clientX-r.left,y:e.clientY-r.top};
+      }
+
+      canvas.addEventListener("pointerdown",e=>{
+        if(state!=="playing"||flying) return;
+        const p=pointerPosition(e);
+        const dist=Math.hypot(p.x-ball.x,p.y-ball.y);
+        if(dist<ball.r*2.2){
+          dragging=true; dragPoint=p;
+          canvas.setPointerCapture(e.pointerId);
+          e.preventDefault();
+        }
+      });
+      canvas.addEventListener("pointermove",e=>{
+        if(!dragging)return;
+        const p=pointerPosition(e);
+        const dx=p.x-ball.x, dy=p.y-ball.y;
+        dragPoint=p;
+        aimEnd={x:ball.x+dx*.75,y:ball.y+dy*.75};
+        e.preventDefault();
+      });
+      canvas.addEventListener("pointerup",e=>{
+        if(!dragging)return;
+        const p=pointerPosition(e);
+        let dx=p.x-ball.x, dy=p.y-ball.y;
+        const dist=Math.hypot(dx,dy);
+        if(dist<12){dragging=false;dragPoint=null;return;}
+        const power=Math.min(dist/85,1);
+        ball.vx=dx*.055*(.45+power*.75);
+        ball.vy=dy*.055*(.45+power*.75);
+        ball.spin=(dx/Math.max(1,dist))*8;
+        dragging=false; flying=true; kickFlash=1;
+        shots++; shotDots[shots-1]?.classList.add("used");
+        beep("kick");
+        e.preventDefault();
+      });
+
+      function showFeedback(goalScored) {
+        feedback.textContent=goalScored?(combo>=2?"COMBO x"+combo:"GOAL"):"MISS";
+        feedback.className="feedback "+(goalScored?"goal":"miss")+" show";
+        setTimeout(()=>feedback.className="feedback "+(goalScored?"goal":"miss"),1000);
+      }
+
+      function particleBurst(goalScored) {
+        const cx=goalScored?ball.x:ball.x, cy=goalScored?ball.y:goal.y+goal.h*.5;
+        for(let i=0;i<(goalScored?30:12);i++){
+          const a=Math.random()*Math.PI*2, sp=2+Math.random()*6;
+          particles.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2,life:1,size:2+Math.random()*5,color:goalScored?(i%2?"#baff5a":"#fff"):"#ffcf5a"});
+        }
+      }
+
+      function settleShot() {
+        if(state!=="playing")return;
+        let goalScored=false;
+        const gx=ball.x, gy=ball.y;
+        const insideGoal = gx>goal.x+8 && gx<goal.x+goal.w-8 && gy>goal.y-4 && gy<goal.y+goal.h*.78;
+        const keeperHit = Math.abs(gx-keeper.x)<keeper.w*.42+ball.r*.45 && gy>keeper.y-keeper.h*.5-ball.r*.2 && gy<keeper.y+keeper.h*.48;
+        if(insideGoal&&!keeperHit) goalScored=true;
+        if(goalScored){
+          score++; combo++; maxCombo=Math.max(maxCombo,combo); scoreValue.textContent=score;
+          beep("goal"); particleBurst(true);
+        }else{
+          combo=0; beep("save"); particleBurst(false);
+        }
+        lastShotWasGoal=goalScored;
+        showFeedback(goalScored);
+        setTimeout(()=>{
+          if(shots>=5) endGame();
+          else resetShot();
+        },900);
+      }
+
+      function update(dt) {
+        if(state!=="playing") return;
+        const difficulty=score*.008;
+        const prediction=lastShotWasGoal?-0.15:0;
+        if(flying){
+          ball.vy += 5.2*dt;
+          ball.vx *= Math.pow(.995,dt*60);
+          ball.x += ball.vx*dt*60;
+          ball.y += ball.vy*dt*60;
+          ball.spin += dt*3;
+          const progress=1-Math.max(0,(ball.y-goal.y)/(H*.73-goal.y));
+          const predictedX=ball.x+ball.vx*18;
+          const reaction=.04+difficulty;
+          keeperTarget=Math.max(goal.x+keeper.w*.32,Math.min(goal.x+goal.w-keeper.w*.32,predictedX+(prediction*W)));
+          keeperVelocity+=(keeperTarget-keeper.x)*reaction*dt*60;
+          keeperVelocity*=Math.pow(.82,dt*60);
+          keeper.x+=keeperVelocity*dt*60;
+          if(ball.y<goal.y+goal.h*.72){
+            const kx=keeper.x+(ball.x-keeper.x)*.08;
+            keeper.x=kx;
+          }
+          if(progress>0.05){
+            ball.r=Math.max(10,Math.max(20,W*.065)*(1-progress*.52));
+          }
+          if(ball.y<goal.y+goal.h*.68 || ball.y>H || ball.x<-20 || ball.x>W+20){
+            settleShot(); flying=false;
+          }
+        }else if(!dragging){
+          keeperTarget=W/2+Math.sin(performance.now()/900)*18*(.7+difficulty);
+          keeperVelocity+=(keeperTarget-keeper.x)*.025;
+          keeperVelocity*=.82; keeper.x+=keeperVelocity;
+        }
+        particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;p.life-=.018;});
+        particles=particles.filter(p=>p.life>0);
+      }
+
+      function roundRect(x,y,w,h,r){
+        ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+      }
+      function drawField(){
+        ctx.fillStyle="#236e48"; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle="#2a7d50";
+        const stripe=H/12;
+        for(let i=0;i<12;i+=2)ctx.fillRect(0,i*stripe,W,stripe);
+        ctx.fillStyle="rgba(255,255,255,.055)";
+        ctx.beginPath();ctx.ellipse(W/2,H*.72,W*.38,H*.16,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(W/2,H*.73,W*.25,H*.055,0,0,Math.PI*2);ctx.stroke();
+      }
+      function drawGoal(){
+        ctx.save();
+        ctx.fillStyle="rgba(3,31,55,.42)";
+        ctx.beginPath();ctx.moveTo(goal.x,goal.y);ctx.lineTo(goal.x+goal.w,goal.y);ctx.lineTo(goal.x+goal.w*.93,goal.y+goal.h);ctx.lineTo(goal.x+goal.w*.07,goal.y+goal.h);ctx.closePath();ctx.fill();
+        ctx.strokeStyle="rgba(208,232,238,.7)";ctx.lineWidth=1;
+        ctx.beginPath();
+        for(let x=goal.x;x<=goal.x+goal.w;x+=18){ctx.moveTo(x,goal.y);ctx.lineTo(goal.x+goal.w/2+(x-goal.x-goal.w/2)*.92,goal.y+goal.h);}
+        for(let y=goal.y;y<goal.y+goal.h;y+=18){ctx.moveTo(goal.x+(y-goal.y)*.12,y);ctx.lineTo(goal.x+goal.w-(y-goal.y)*.12,y);}
+        ctx.stroke();
+        ctx.lineCap="round";ctx.lineJoin="round";
+        ctx.strokeStyle="#fff";ctx.lineWidth=7;
+        ctx.beginPath();ctx.moveTo(goal.x,goal.y+goal.h*.82);ctx.lineTo(goal.x,goal.y);ctx.quadraticCurveTo(W/2,goal.y-16,goal.x+goal.w,goal.y);ctx.lineTo(goal.x+goal.w,goal.y+goal.h*.82);ctx.stroke();
+        ctx.restore();
+      }
+      function drawKeeper(){
+        ctx.save();
+        ctx.translate(keeper.x,keeper.y);
+        ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(0,keeper.h*.52,keeper.w*.48,12,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#f5c62e";ctx.lineWidth=10;ctx.lineCap="round";
+        ctx.beginPath();ctx.moveTo(-keeper.w*.22,-keeper.h*.12);ctx.lineTo(-keeper.w*.58,-keeper.h*.38);ctx.moveTo(keeper.w*.22,-keeper.h*.12);ctx.lineTo(keeper.w*.58,-keeper.h*.38);ctx.stroke();
+        ctx.fillStyle="#f5b823";ctx.beginPath();ctx.roundRect(-keeper.w*.28,-keeper.h*.18,keeper.w*.56,keeper.h*.55,12);ctx.fill();
+        ctx.fillStyle="#111d31";ctx.beginPath();ctx.roundRect(-keeper.w*.28,keeper.h*.28,keeper.w*.18,keeper.h*.24,5);ctx.fill();ctx.beginPath();ctx.roundRect(keeper.w*.1,keeper.h*.28,keeper.w*.18,keeper.h*.24,5);ctx.fill();
+        ctx.fillStyle="#d58d5d";ctx.beginPath();ctx.arc(0,-keeper.h*.28,keeper.w*.16,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#1b2a3a";ctx.beginPath();ctx.arc(0,-keeper.h*.31,keeper.w*.17,Math.PI,0);ctx.fill();
+        ctx.restore();
+      }
+      function drawBall(){
+        ctx.save();ctx.translate(ball.x,ball.y);ctx.rotate(ball.spin);
+        ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(3,ball.r*.9,ball.r*.82,ball.r*.25,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,0,ball.r,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#1a2635";
+        ctx.beginPath();
+        for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;const r=ball.r*.28;const x=Math.cos(a)*r,y=Math.sin(a)*r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();
+        ctx.strokeStyle="#dfe7ec";ctx.lineWidth=1.5;
+        for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;ctx.beginPath();ctx.moveTo(Math.cos(a)*ball.r*.28,Math.sin(a)*ball.r*.28);ctx.lineTo(Math.cos(a)*ball.r*.86,Math.sin(a)*ball.r*.86);ctx.stroke();}
+        ctx.restore();
+      }
+      function drawAim(){
+        if(!dragging||!aimEnd)return;
+        ctx.save();
+        ctx.setLineDash([7,9]);ctx.strokeStyle="rgba(255,255,255,.82)";ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(ball.x,ball.y);
+        ctx.quadraticCurveTo(ball.x+(aimEnd.x-ball.x)*.45,ball.y+(aimEnd.y-ball.y)*.45,aimEnd.x,aimEnd.y);ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle="#baff5a";ctx.beginPath();ctx.arc(aimEnd.x,aimEnd.y,6,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+      }
+      function drawParticles(){
+        particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;
+      }
+      function render(time){
+        const dt=Math.min(.033,(time-lastTime)/1000||.016);lastTime=time;
+        ctx.clearRect(0,0,W,H);
+        drawField();
+        if(state==="playing"||state==="result"){
+          drawGoal();drawKeeper();drawAim();drawBall();drawParticles();
+        }
+        update(dt);
+        requestAnimationFrame(render);
+      }
+
+      document.querySelector("#playButton").addEventListener("click",()=>{beep("kick");startGame();});
+      document.querySelector("#restartButton").addEventListener("click",()=>{beep("kick");startGame();});
+      document.querySelector("#homeButton").addEventListener("click",()=>{state="menu";resultScreen.classList.add("hidden");menuScreen.classList.remove("hidden");gameScreen.classList.add("hidden");});
+      document.querySelector("#howButton").addEventListener("click",()=>howScreen.classList.remove("hidden"));
+      document.querySelector("#howCloseButton").addEventListener("click",()=>howScreen.classList.add("hidden"));
+      document.querySelector("#soundButton").addEventListener("click",e=>{
+        soundEnabled=!soundEnabled;
+        localStorage.setItem("perfect-shoot-sound",soundEnabled?"on":"off");
+        e.currentTarget.textContent=soundEnabled?"🔊":"🔇";
+        e.currentTarget.setAttribute("aria-label",soundEnabled?"사운드 끄기":"사운드 켜기");
+        if(soundEnabled)beep("kick");
+      });
+      document.querySelector("#shareButton").addEventListener("click",async()=>{
+        const text=`I scored ${score}/5 in PERFECT SHOOT! Can you beat me?`;
+        const url=new URL(window.location.href);url.searchParams.set("play","1");
+        if(navigator.share){
+          try{await navigator.share({title:"PERFECT SHOOT",text,url:url.href});return;}catch(_){}
+        }
+        try{await navigator.clipboard.writeText(text+" "+url.href);showToast("링크가 복사되었습니다");}
+        catch(_){showToast("공유 링크를 복사할 수 없습니다");}
+      });
+      function showToast(text){
+        const toast=document.querySelector("#toast");toast.textContent=text;toast.classList.add("show");
+        setTimeout(()=>toast.classList.remove("show"),1800);
+      }
+
+      document.querySelector("#menuBest").textContent=records.best;
+      document.querySelector("#soundButton").textContent=soundEnabled?"🔊":"🔇";
+      window.addEventListener("resize",resize);
+      resize();
+      if(new URLSearchParams(location.search).get("play")==="1") setTimeout(startGame,200);
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
