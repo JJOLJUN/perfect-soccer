@@ -168,7 +168,7 @@
       font-size:12px;
       font-weight:900;
     }
-    #gameScreen { pointer-events:auto; }
+    #gameScreen { pointer-events:none; }
     .game-hud {
       position:absolute;
       z-index:12;
@@ -350,6 +350,7 @@
     <section class="screen hidden" id="gameScreen" aria-label="게임 화면">
       <div class="game-hud">
         <div class="hud-box"><small>SCORE</small><strong id="scoreValue">0</strong></div>
+        <div class="hud-box"><small>STAGE</small><strong id="stageValue">1</strong></div>
         <div class="hud-box" style="text-align:right">
           <small>SHOTS</small>
           <div class="shot-dots" id="shotDots" aria-label="남은 슛 횟수">
@@ -406,7 +407,7 @@
       const shotDots = [...document.querySelectorAll(".shot-dot")];
       let W = 520, H = 800, dpr = 1;
       let state = "menu";
-      let score = 0, shots = 0, combo = 0, maxCombo = 0, dragging = false, flying = false;
+      let score = 0, shots = 0, stage = 1, combo = 0, maxCombo = 0, dragging = false, flying = false;
       let ball, goal, keeper, dragPoint, aimEnd;
       let lastTime = 0, resultTimer = 0, kickFlash = 0;
       let soundEnabled = localStorage.getItem("perfect-shoot-sound") !== "off";
@@ -445,8 +446,9 @@
       }
 
       function startGame() {
-        score=0; shots=0; combo=0; maxCombo=0; particles=[];
+        score=0; shots=0; stage=1; combo=0; maxCombo=0; particles=[];
         scoreValue.textContent="0";
+        document.querySelector("#stageValue").textContent="1";
         shotDots.forEach(d=>d.classList.remove("used"));
         menuScreen.classList.add("hidden"); resultScreen.classList.add("hidden"); howScreen.classList.add("hidden");
         gameScreen.classList.remove("hidden");
@@ -530,7 +532,7 @@
       });
 
       function showFeedback(goalScored) {
-        feedback.textContent=goalScored?(combo>=2?"COMBO x"+combo:"GOAL"):"MISS";
+        feedback.textContent=goalScored?(combo>=2?"COMBO x"+combo:"STAGE "+stage):"MISS";
         feedback.className="feedback "+(goalScored?"goal":"miss")+" show";
         setTimeout(()=>feedback.className="feedback "+(goalScored?"goal":"miss"),1000);
       }
@@ -552,6 +554,9 @@
         if(insideGoal&&!keeperHit) goalScored=true;
         if(goalScored){
           score++; combo++; maxCombo=Math.max(maxCombo,combo); scoreValue.textContent=score;
+          stage++;
+          document.querySelector("#stageValue").textContent=stage;
+          feedback.textContent=stage>2?"STAGE "+stage:"GOAL";
           beep("goal"); particleBurst(true);
         }else{
           combo=0; beep("save"); particleBurst(false);
@@ -566,7 +571,7 @@
 
       function update(dt) {
         if(state!=="playing") return;
-        const difficulty=score*.008;
+        const difficulty=Math.min(.12,(stage-1)*.018);
         const prediction=lastShotWasGoal?-0.15:0;
         if(flying){
           ball.vy += 5.2*dt;
@@ -576,7 +581,7 @@
           ball.spin += dt*3;
           const progress=1-Math.max(0,(ball.y-goal.y)/(H*.73-goal.y));
           const predictedX=ball.x+ball.vx*18;
-          const reaction=.04+difficulty;
+          const reaction=Math.min(.09,.04+difficulty);
           keeperTarget=Math.max(goal.x+keeper.w*.32,Math.min(goal.x+goal.w-keeper.w*.32,predictedX+(prediction*W)));
           keeperVelocity+=(keeperTarget-keeper.x)*reaction*dt*60;
           keeperVelocity*=Math.pow(.82,dt*60);
